@@ -34,6 +34,7 @@ def main():
     last_heartbeat = None
     role_started_at = time.monotonic()
     alert_reported = False
+    restored_logged = False
 
     print(f"[{timestamp()}] Heartbeat monitor started")
     print(f"Listening on {MONITOR_HOST}:{MONITOR_PORT}")
@@ -62,7 +63,11 @@ def main():
                     and address[1] == expected_port
                 ):
                     last_heartbeat = time.monotonic()
-
+                    if active_role == "backup" and not restored_logged:
+                        message = "[Service Restored] Backup heartbeat received"
+                        print(f"[{timestamp()}] {message}", flush=True)
+                        log_incident(message)
+                        restored_logged = True
                     print(
                         f"[{timestamp()}] Heartbeat received "
                         f"from {active_role}"
@@ -80,10 +85,7 @@ def main():
 
             if now - reference_time > HEARTBEAT_TIMEOUT:
                 if active_role == "primary":
-                    message = (
-                        "ALERT: Primary heartbeat timeout. "
-                        "Activating backup."
-                    )
+                    message = "[Crash Detected] Primary heartbeat timeout"
                     print(f"[{timestamp()}] {message}", flush=True)
                     log_incident(message)
 
@@ -96,6 +98,9 @@ def main():
                         b"ACTIVATE",
                         (MONITOR_HOST, BACKUP_CONTROL_PORT)
                     )
+                    message = "[Failover Triggered] ACTIVATE send to backup"
+                    print(f"[{timestamp()}] {message}", flush=True)
+                    log_incident(message)
 
                 elif not alert_reported:
                     message = (
