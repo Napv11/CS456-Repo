@@ -4,8 +4,8 @@ import random
 import os
 import secrets
 import json
-import sys
 from datetime import datetime
+from checkpoint import load_checkpoint, save_checkpoint
 
 MONITOR_HOST = "127.0.0.1"
 MONITOR_PORT = 5001
@@ -13,13 +13,10 @@ SERVICE_HOST = "127.0.0.1"
 SERVICE_PORT = 5002
 
 PRIMARY_HEARTBEAT_PORT = 5003
-BACKUP_CONTROL_PORT = 5004
-BACKUP_HEARTBEAT_PORT = 5005
 
-CHECKPOINT_FILE = "checkpoint.json"
 HEARTBEAT_INTERVAL = 1.0
 CHECKPOINT_INTERVAL = 2.0
-CRASH_PROBABILITY = 0.00
+CRASH_PROBABILITY = 0.05
 
 # Dummy credentials for the prototype only
 USERS = {
@@ -30,42 +27,6 @@ USERS = {
 
 def timestamp():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
-def default_state():
-    return {
-        "total_requests": 0,
-        "successful_logins": 0,
-        "denied_logins": 0
-    }
-
-def load_checkpoint():
-    try:
-        with open(CHECKPOINT_FILE, "r", encoding="utf-8") as file:
-            state = json.load(file)
-
-        defaults = default_state()
-        for key in defaults:
-            if type(state.get(key)) is not int or state[key] < 0:
-                raise ValueError("Invalid checkpoint state")
-
-        return state
-
-    except FileNotFoundError:
-        return default_state()
-    except (ValueError, OSError, TypeError):
-        print(f"[{timestamp()}] Invalid checkpoint; using default state")
-        return default_state()
-
-def save_checkpoint(state):
-    temp_file = CHECKPOINT_FILE + ".tmp"
-
-    with open(temp_file, "w", encoding="utf-8") as file:
-        json.dump(state, file)
-        file.flush()
-        os.fsync(file.fileno())
-
-    # Replace atomically so recovery does not read a partial file.
-    os.replace(temp_file, CHECKPOINT_FILE)
 
 def send_heartbeat(sock, role):
     message = json.dumps({
@@ -89,6 +50,12 @@ def handle_request(data, state):
         request = json.loads(data.decode("utf-8"))
         if not isinstance(request, dict):
             raise ValueError("Request must be a JSON object")
+
+        if request.get("action") == "memory":
+            return {
+                "status": "ok",
+                "state": state
+            }
         username = request.get("username", "")
         password = request.get("password", "")
 
@@ -164,6 +131,12 @@ def run_active_service(role, heartbeat_port, state):
                 os._exit(1)
 
             response = handle_request(data, state)
+            response["node"] = role
+
+            try:
+                save_checkpoint(state)
+            except OSError as error:
+                print(f"[{timestamp()}] Checkpoint error: {error}")
 
             server_sock.sendto(
                 json.dumps(response).encode("utf-8"),
@@ -182,32 +155,6 @@ def run_active_service(role, heartbeat_port, state):
         heartbeat_sock.close()
 
 
-def run_backup():
-    # The backup waits here
-    control_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    control_sock.bind((SERVICE_HOST, BACKUP_CONTROL_PORT))
-
-    print(f"[{timestamp()}] Warm standby is READY")
-    print(f"Waiting for activation on port {BACKUP_CONTROL_PORT}")
-
-    try:
-        while True:
-            data, _ = control_sock.recvfrom(1024)
-
-            if data == b"ACTIVATE":
-                print(f"[{timestamp()}] Backup activation received")
-                break
-    finally:
-        control_sock.close()
-
-    state = load_checkpoint()
-
-    print(f"[{timestamp()}] Restored checkpoint: {state}")
-
-    # The primary should have exited
-    run_active_service("backup", BACKUP_HEARTBEAT_PORT, state)
-
-
 def run_primary():
     state = load_checkpoint()
     print(f"[{timestamp()}] Primary restored state: {state}")
@@ -218,12 +165,4 @@ def run_primary():
 
 
 if __name__ == "__main__":
-    role = sys.argv[1].lower() if len(sys.argv) > 1 else "primary"
-
-    if role == "primary":
-        run_primary()
-    elif role == "backup":
-        run_backup()
-    else:
-        print("Usage: python auth_service.py [primary|backup]")
-        sys.exit(1)
+    run_primary()
