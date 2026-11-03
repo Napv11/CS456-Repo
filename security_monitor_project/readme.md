@@ -1,7 +1,8 @@
 Open a bash or shell script and cd into the folder with all the files in it.
-Run the monitor and within 3 seconds or however long you set it to be, run the auth_service. 
-These can be ran by typing python or python3 [monitor.py] or auth_serivce.py
-then test the auth by running the test file and seeing if it crashes or not.  
+Run "python monitor.py" and within 3 seconds run "auth_service.py primary" in a seperate terminal.
+In another separate terminal, run "auth_service backup".
+These may have to be run with python3 for [monitor.py] or auth_serivce.py
+then test the auth by running the test file "test_auth.py" in another terminal and seeing if it crashes or not.  
   
 To try the spoofing packets, run python monitor.py in a bash terminal.  
 In another bash terminal run python auth_service.py.  
