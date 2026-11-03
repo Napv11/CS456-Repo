@@ -1,10 +1,14 @@
 import socket
 import time
+import json
 from datetime import datetime
 
 MONITOR_HOST = "127.0.0.1"
 MONITOR_PORT = 5001
-monitor_started = time.monotonic()
+
+BACKUP_CONTROL_PORT = 5004
+PRIMARY_HEARTBEAT_PORT = 5003
+BACKUP_HEARTBEAT_PORT = 5005
 
 HEARTBEAT_TIMEOUT = 3.0
 LOG_FILE = "incidents.log"
@@ -24,8 +28,11 @@ def main():
     monitor_sock.bind((MONITOR_HOST, MONITOR_PORT))
     monitor_sock.settimeout(0.2)
 
+    control_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+    active_role = "primary"
     last_heartbeat = None
-    monitor_started = time.monotonic()
+    role_started_at = time.monotonic()
     alert_reported = False
 
     print(f"[{timestamp()}] Heartbeat monitor started")
@@ -37,44 +44,73 @@ def main():
             try:
                 data, address = monitor_sock.recvfrom(1024)
 
-                if data == b"HEARTBEAT":
+                try:
+                    message = json.loads(data.decode("utf-8"))
+                except (ValueError, UnicodeDecodeError):
+                    message = {}
+
+                expected_port = (
+                    PRIMARY_HEARTBEAT_PORT
+                    if active_role == "primary"
+                    else BACKUP_HEARTBEAT_PORT
+                )
+
+                if (
+                    message.get("type") == "HEARTBEAT"
+                    and message.get("role") == active_role
+                    and address[0] == MONITOR_HOST
+                    and address[1] == expected_port
+                ):
                     last_heartbeat = time.monotonic()
 
-                    if not alert_reported:
-                        print(
-                            f"[{timestamp()}] HEARTBEAT received "
-                            f"from {address}"
-                        )
+                    print(
+                        f"[{timestamp()}] Heartbeat received "
+                        f"from {active_role}"
+                    )
 
             except socket.timeout:
                 pass
 
-            # Check liveness even when no heartbeat arrives.
             now = time.monotonic()
-
             reference_time = (
                 last_heartbeat
                 if last_heartbeat is not None
-                else monitor_started
+                else role_started_at
             )
 
-            if (
-                    now - reference_time > HEARTBEAT_TIMEOUT
-                    and not alert_reported
-            ):
-                message = (
-                    "ALERT: Authentication service heartbeat timeout. "
-                    "Service may have crashed or failed to start."
-                )
+            if now - reference_time > HEARTBEAT_TIMEOUT:
+                if active_role == "primary":
+                    message = (
+                        "ALERT: Primary heartbeat timeout. "
+                        "Activating backup."
+                    )
+                    print(f"[{timestamp()}] {message}", flush=True)
+                    log_incident(message)
 
-                print(f"[{timestamp()}] {message}", flush=True)
-                log_incident(message)
-                alert_reported = True
+                    # Switches expected heartbeats before activation.
+                    active_role = "backup"
+                    last_heartbeat = None
+                    role_started_at = time.monotonic()
+
+                    control_sock.sendto(
+                        b"ACTIVATE",
+                        (MONITOR_HOST, BACKUP_CONTROL_PORT)
+                    )
+
+                elif not alert_reported:
+                    message = (
+                        "CRITICAL: Backup heartbeat timeout. "
+                        "Failover may have failed."
+                    )
+                    print(f"[{timestamp()}] {message}", flush=True)
+                    log_incident(message)
+                    alert_reported = True
 
     except KeyboardInterrupt:
         print(f"\n[{timestamp()}] Monitor stopped")
     finally:
         monitor_sock.close()
+        control_sock.close()
 
 
 if __name__ == "__main__":
