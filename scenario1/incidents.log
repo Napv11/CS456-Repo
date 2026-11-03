@@ -1,0 +1,29 @@
+[2026-10-25 23:25:47] ALERT: Authentication service heartbeat timeout. Service may have crashed.
+[2026-10-25 23:26:31] ALERT: Authentication service heartbeat timeout. Service may have crashed.
+[2026-10-25 23:26:51] ALERT: Authentication service heartbeat timeout. Service may have crashed.
+[2026-10-25 23:27:07] ALERT: Authentication service heartbeat timeout. Service may have crashed.
+[2026-10-25 23:39:35] ALERT: Authentication service heartbeat timeout. Service may have crashed or failed to start.
+[2026-10-25 23:40:53] ALERT: Authentication service heartbeat timeout. Service may have crashed or failed to start.
+[2026-10-25 23:50:16] ALERT: Authentication service heartbeat timeout. Service may have crashed or failed to start.
+[2026-10-26 12:17:42] ALERT: Authentication service heartbeat timeout. Service may have crashed or failed to start.
+[2026-10-26 12:18:59] ALERT: Authentication service heartbeat timeout. Service may have crashed or failed to start.
+[2026-10-26 12:43:34] ALERT: Authentication service heartbeat timeout. Service may have crashed or failed to start.
+[2026-11-02 20:28:28] ALERT: Primary heartbeat timeout. Activating backup.
+[2026-11-02 20:28:31] CRITICAL: Backup heartbeat timeout. Failover may have failed.
+[2026-11-02 20:29:11] ALERT: Primary heartbeat timeout. Activating backup.
+[2026-11-02 20:29:14] CRITICAL: Backup heartbeat timeout. Failover may have failed.
+[2026-11-02 20:29:37] ALERT: Primary heartbeat timeout. Activating backup.
+[2026-11-02 20:29:40] CRITICAL: Backup heartbeat timeout. Failover may have failed.
+[2026-11-02 20:31:24] ALERT: Primary heartbeat timeout. Activating backup.
+[2026-11-02 20:31:27] CRITICAL: Backup heartbeat timeout. Failover may have failed.
+[2026-11-02 20:31:58] ALERT: Primary heartbeat timeout. Activating backup.
+[2026-11-02 20:32:01] CRITICAL: Backup heartbeat timeout. Failover may have failed.
+[2026-11-02 20:35:57] ALERT: Primary heartbeat timeout. Activating backup.
+[2026-11-02 20:52:32] CRITICAL: Backup heartbeat timeout. Failover may have failed.
+[2026-11-02 20:58:02] ALERT: Primary heartbeat timeout. Activating backup.
+[2026-11-02 20:58:26] ALERT: Primary heartbeat timeout. Possible primary failure or heartbeat loss. Activating backup.
+[2026-11-02 20:58:29] CRITICAL: Backup heartbeat timeout. Failover may have failed.
+[2026-11-02 22:26:21] ALERT: Primary heartbeat timeout. Possible primary failure or heartbeat loss. Activating backup.
+[2026-11-02 22:26:24] CRITICAL: Backup heartbeat timeout. Failover may have failed.
+[2026-11-02 22:27:30] ALERT: Primary heartbeat timeout. Possible primary failure or heartbeat loss. Activating backup.
+[2026-11-02 22:27:33] CRITICAL: Backup heartbeat timeout. Failover may have failed.
