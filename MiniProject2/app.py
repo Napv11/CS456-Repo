@@ -43,6 +43,20 @@ def login():
     response.set_cookie("session_token", token)  # give it to the browser
     return response
 
+# Find out the user logged in by looking up their token
+def current_user():
+    token = request.cookies.get("session_token")
+    return SESSIONS.get(token)   # return user's username, if not logged in return None
+
+# Delete the token from the server so it can't be reused after log out
+@app.route("/logout")
+def logout():
+    token = request.cookies.get("session_token")
+    SESSIONS.pop(token, None)          # remove token from the server
+    response = make_response("Logged out")
+    response.delete_cookie("session_token")  # remove token from the browser
+    return response
+
 # Start the website on port 8000
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=8000)
