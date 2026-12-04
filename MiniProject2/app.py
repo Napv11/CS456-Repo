@@ -39,7 +39,7 @@ def login():
 
     token = secrets.token_hex(32)   # random token
     SESSIONS[token] = username      # save it on the server
-    response = make_response(f"Logged in as {username}")
+    response = make_response(f'Logged in as {username}. <a href="/logout">Log out</a>')
     response.set_cookie("session_token", token)  # give it to the browser
     return response
 
